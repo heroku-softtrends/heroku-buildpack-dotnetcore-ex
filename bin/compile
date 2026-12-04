@@ -256,7 +256,37 @@ fi
 # (HEROKU_DOTNET_TEST_BUILD, set by bin/test-compile): bin/test needs the
 # .csproj/.sln files still present to resolve and run its test command.
 if [[ -z "${HEROKU_DOTNET_TEST_BUILD:-}" ]]; then
-	find . -maxdepth 1 ! -name Procfile ! -name .profile.d ! -name .apt ! -name .dotnet ! -name .heroku ! -name node_modules ! -name "$RELEASE_DIR" -exec rm -rv {} \; > /dev/null 2>&1;
+    PRESERVE_FILE="$BUILD_DIR/build-preserve.txt"
+
+    FIND_ARGS=(
+        .
+        -maxdepth 1
+        ! -name Procfile
+        ! -name .profile.d
+        ! -name .apt
+        ! -name .dotnet
+        ! -name .heroku
+        ! -name node_modules
+        ! -name "$RELEASE_DIR"
+        ! -name build-preserve.txt
+    )
+
+    if [[ -f "$PRESERVE_FILE" ]]; then
+        while IFS= read -r entry || [[ -n "$entry" ]]; do
+            # Ignore blank lines and comments
+            [[ -z "$entry" || "$entry" == \#* ]] && continue
+
+            # Reject paths containing directories
+	    if [[ "$entry" == */* || "$entry" == "." || "$entry" == ".." ]]; then
+               echo "WARNING: Ignoring invalid entry in build-preserve.txt: $entry" >&2
+               continue
+            fi
+
+            FIND_ARGS+=( ! -name "$entry" )
+        done < "$PRESERVE_FILE"
+    fi
+
+    find "${FIND_ARGS[@]}" -exec rm -rv {} \; > /dev/null 2>&1;
 else
 	# Resolve the test command now, while source files are still present,
 	# and record it for bin/test to run later. This mirrors the official
