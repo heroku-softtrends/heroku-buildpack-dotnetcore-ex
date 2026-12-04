@@ -287,7 +287,7 @@ get_framework_version() {
 get_first_csproj_dir() {
 	local search_dir="$1"
 	local first_csproj
-	first_csproj="$(find "$search_dir" -maxdepth 2 \( -name "*.csproj" -o -name "*.fsproj" -o -name "*.vbproj" \) 2>/dev/null | head -1)"
+	first_csproj="$(find "$search_dir" -maxdepth 3 \( -name "*.csproj" -o -name "*.fsproj" -o -name "*.vbproj" \) 2>/dev/null | head -1)"
 	if [[ -n $first_csproj ]]; then
 		dirname "$first_csproj"
 	fi
